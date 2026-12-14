@@ -9,6 +9,9 @@ parameters:
   - name: projectSpecs
     type: object
     default: {}
+  - name: backendAzureStorageAccountContainerKeyName
+    type: string
+    default: ''
   - name: emptyDependencyList
     type: object
     default: []
@@ -145,7 +148,7 @@ stages:
                     backendAzureResourceGroupName: $(BACKEND_AZURE_RESOURCE_GROUP_NAME)
                     backendAzureStorageAccountName: $(BACKEND_AZURE_STORAGE_ACCOUNT_NAME)
                     backendAzureStorageAccountContainerName: $(BACKEND_AZURE_STORAGE_ACCOUNT_CONTAINER_NAME)
-                    backendAzureStorageAccountContainerKeyName: "${{ coalesce(parameters.projectSpecs.terraformWorkspace, 'dev') }}/terraform.tfstate"
+                    backendAzureStorageAccountContainerKeyName: ${{ coalesce(parameters.projectSpecs.backendAzureStorageAccountContainerKeyName, parameters.backendAzureStorageAccountContainerKeyName, format('{0}/terraform.tfstate', coalesce(parameters.projectSpecs.terraformWorkspace, 'dev'))) }}
                     rootModuleFolderRelativePath: ${{ coalesce(parameters.projectSpecs.rootModuleFolderRelativePath, '.') }}
 
                 - template: terraform-workspace.yaml

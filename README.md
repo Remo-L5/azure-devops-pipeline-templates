@@ -119,6 +119,7 @@ Validation-focused template for pull requests. Uses the same `projects` array st
 |-----------|---------|-------------|
 | `terraformAction` | `apply` | Action to perform |
 | `terraformWorkspace` | `dev` | Workspace name |
+| `backendAzureStorageAccountContainerKeyName` | `''` | Exact Azure Blob backend key, including any folder prefix; empty preserves `<terraformWorkspace>/terraform.tfstate` |
 | `terraformCliVersion` | `latest` | Terraform version |
 | `rootModuleFolderRelativePath` | `.` | Path to Terraform module |
 | `serviceConnectionNameTfPlan` | `sc-alz-mgmt-plan` | Plan service connection |
@@ -128,6 +129,22 @@ Validation-focused template for pull requests. Uses the same `projects` array st
 | `terraformSecureFiles` | `{}` | Mapping of Terraform string variable names to Azure DevOps Library Secure File names (plan only) |
 | `poolName` | CD: `ado-devops-pool`; CI: `alz-mgmt` | Existing self-hosted pool, used when `vmImage` is empty |
 | `vmImage` | `''` | Opt into a Microsoft-hosted image for all Terraform jobs; overrides `poolName` |
+
+The backend key can be set independently of the Terraform workspace:
+
+```yaml
+projectSpecs:
+  backendAzureStorageAccountContainerKeyName: alz-devops-runners/terraform.tfstate
+  terraformWorkspace: dev
+```
+
+CD plan/apply and CI plan use the same override. With no override (or an empty
+string), the previous workspace-based key remains unchanged. This changes only
+the `key` passed to `terraform init`; it does not migrate state. The AzureRM
+backend appends `env:<workspace>` for non-default workspaces, so `dev` still
+selects a different blob from the `default` workspace. Confirm the existing
+state's workspace before apply; changing the key or workspace can select empty
+state. The backend key uses `/` as a blob-name separator on every agent OS.
 
 #### Bootstrap self-hosted agents on Microsoft-hosted agents
 
