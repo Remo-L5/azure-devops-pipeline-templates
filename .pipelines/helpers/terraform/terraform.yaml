@@ -65,6 +65,9 @@ parameters:
   - name: poolName
     type: string
     default: 'ado-devops-pool'
+  - name: vmImage
+    type: string
+    default: ''
   - name: planEnvironment
     type: string
     default: 'alz-mgmt-plan'
@@ -98,7 +101,10 @@ stages:
       - deployment: plan
         displayName: Plan with Terraform
         pool:
-          name: ${{ parameters.poolName }}
+          ${{ if ne(parameters.vmImage, '') }}:
+            vmImage: ${{ parameters.vmImage }}
+          ${{ else }}:
+            name: ${{ parameters.poolName }}
         environment: ${{ parameters.planEnvironment }}
         timeoutInMinutes: 0
         strategy:
@@ -210,7 +216,10 @@ stages:
       - deployment: apply
         displayName: Apply with Terraform
         pool:
-          name: ${{ parameters.poolName }}
+          ${{ if ne(parameters.vmImage, '') }}:
+            vmImage: ${{ parameters.vmImage }}
+          ${{ else }}:
+            name: ${{ parameters.poolName }}
         environment: ${{ parameters.applyEnvironment }}
         timeoutInMinutes: 0
         strategy:

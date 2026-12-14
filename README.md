@@ -126,6 +126,54 @@ Validation-focused template for pull requests. Uses the same `projects` array st
 | `backendStateVariableGroup` | `alz-mgmt` | Variable group with backend config |
 | `subscriptionVendingRun` | `false` | Enable subscription vending mode |
 | `terraformSecureFiles` | `{}` | Mapping of Terraform string variable names to Azure DevOps Library Secure File names (plan only) |
+| `poolName` | CD: `ado-devops-pool`; CI: `alz-mgmt` | Existing self-hosted pool, used when `vmImage` is empty |
+| `vmImage` | `''` | Opt into a Microsoft-hosted image for all Terraform jobs; overrides `poolName` |
+
+#### Bootstrap self-hosted agents on Microsoft-hosted agents
+
+Terraform and PowerShell CD/CI projects accept an optional `vmImage` in
+`projectSpecs`. A non-empty image selects only `pool.vmImage`, ignoring any
+configured `poolName`. Leaving it empty preserves existing self-hosted defaults.
+Direct calls to their stage helpers also accept `vmImage`; for helpers with a
+`projectSpecs` object, its non-empty image takes precedence over the helper input.
+
+For example, provision your runner infrastructure without requiring those runners
+to exist first:
+
+```yaml
+extends:
+  template: .pipelines/cd-template.yaml@pipelineTemplates
+  parameters:
+    projects:
+      - name: provision_runners
+        projectType: terraform
+        projectSpecs:
+          vmImage: ubuntu-latest
+          serviceConnectionNameTfPlan: sc-alz-mgmt-plan
+          serviceConnectionNameTfApply: sc-alz-mgmt-apply
+          backendStateVariableGroup: alz-mgmt
+          terraformWorkspace: runners
+```
+
+The existing `pipelineTemplates` repository resource must reference a revision
+containing this feature. Set `vmImage` on any PowerShell prerequisite project as
+well, or that project's check/apply stages will still use its self-hosted pool.
+The same Terraform setting applies to both plan and apply, and to CI validation
+and plan; PowerShell uses it for both CD stages and the CI check stage.
+
+Authorize the Microsoft-hosted Azure Pipelines pool and the existing service
+connections, variable groups and environments for the consuming pipeline.
+Hosted capacity is an organization entitlement, not something this setting
+enables. The free private-project grant permits one concurrent hosted job,
+1,800 minutes per month and at most 60 minutes per job; `timeoutInMinutes: 0`
+does not bypass that service limit.
+
+Ordinary Microsoft-hosted agents do not join your private VNet. Before bootstrap,
+confirm access to the Terraform backend and any required data-plane endpoints;
+service-connection RBAC alone does not provide network access. No firewall, NSP,
+private endpoint or backend settings are changed by these templates. Keep the
+same image for saved-plan compatibility, and remove `vmImage` to return to the
+configured self-hosted pool once it is available.
 
 #### Terraform Secure Files
 
@@ -256,6 +304,8 @@ projectSpecs:
 | `applyModeArguments` | `-Mode Apply` | Full mode argument override for the apply stage |
 | `displayName` | `Run Azure PowerShell script` | Task display name |
 | `workingDirectory` | `''` | Optional working directory for the task |
+| `poolName` | `ado-devops-pool` | Self-hosted pool used by check/apply stages when `vmImage` is empty |
+| `vmImage` | `''` | Microsoft-hosted image for CD check/apply or CI check; overrides `poolName` |
 
 ### API Ops Helpers
 

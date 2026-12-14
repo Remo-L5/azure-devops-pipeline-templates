@@ -24,6 +24,9 @@ parameters:
   - name: poolName
     type: string
     default: 'alz-mgmt'
+  - name: vmImage
+    type: string
+    default: ''
   - name: environmentName
     type: string
     default: 'alz-mgmt-plan'
@@ -44,7 +47,10 @@ stages:
       - job: validate
         displayName: Validate Terraform
         pool:
-          name: ${{ coalesce(parameters.projectSpecs.poolName, parameters.poolName) }}
+          ${{ if ne(coalesce(parameters.projectSpecs.vmImage, parameters.vmImage, ''), '') }}:
+            vmImage: ${{ coalesce(parameters.projectSpecs.vmImage, parameters.vmImage) }}
+          ${{ else }}:
+            name: ${{ coalesce(parameters.projectSpecs.poolName, parameters.poolName) }}
         steps:
           - checkout: self
             displayName: Checkout Terraform Module
@@ -93,7 +99,10 @@ stages:
         dependsOn: validate
         displayName: Validate Terraform Plan
         pool:
-          name: ${{ coalesce(parameters.projectSpecs.poolName, parameters.poolName) }}
+          ${{ if ne(coalesce(parameters.projectSpecs.vmImage, parameters.vmImage, ''), '') }}:
+            vmImage: ${{ coalesce(parameters.projectSpecs.vmImage, parameters.vmImage) }}
+          ${{ else }}:
+            name: ${{ coalesce(parameters.projectSpecs.poolName, parameters.poolName) }}
         environment: ${{ coalesce(parameters.projectSpecs.environmentName, parameters.environmentName) }}
         timeoutInMinutes: 0
         strategy:

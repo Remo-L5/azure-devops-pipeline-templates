@@ -29,6 +29,9 @@ parameters:
   - name: poolName
     type: string
     default: 'ado-devops-pool'
+  - name: vmImage
+    type: string
+    default: ''
 
 stages:
   - stage: ${{ coalesce(parameters.checkStageName, format('check_{0}', parameters.name)) }}
@@ -39,7 +42,10 @@ stages:
       - deployment: check
         displayName: Check PowerShell Script
         pool:
-          name: ${{ coalesce(parameters.projectSpecs.poolName, parameters.poolName) }}
+          ${{ if ne(coalesce(parameters.projectSpecs.vmImage, parameters.vmImage, ''), '') }}:
+            vmImage: ${{ coalesce(parameters.projectSpecs.vmImage, parameters.vmImage) }}
+          ${{ else }}:
+            name: ${{ coalesce(parameters.projectSpecs.poolName, parameters.poolName) }}
         environment: ${{ coalesce(parameters.projectSpecs.checkEnvironment, parameters.checkEnvironment) }}
         strategy:
           runOnce:
@@ -64,7 +70,10 @@ stages:
       - deployment: apply
         displayName: Apply PowerShell Script
         pool:
-          name: ${{ coalesce(parameters.projectSpecs.poolName, parameters.poolName) }}
+          ${{ if ne(coalesce(parameters.projectSpecs.vmImage, parameters.vmImage, ''), '') }}:
+            vmImage: ${{ coalesce(parameters.projectSpecs.vmImage, parameters.vmImage) }}
+          ${{ else }}:
+            name: ${{ coalesce(parameters.projectSpecs.poolName, parameters.poolName) }}
         environment: ${{ coalesce(parameters.projectSpecs.applyEnvironment, parameters.applyEnvironment) }}
         strategy:
           runOnce:
