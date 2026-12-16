@@ -127,6 +127,27 @@ Validation-focused template for pull requests. Uses the same `projects` array st
 | `subscriptionVendingRun` | `false` | Enable subscription vending mode |
 | `terraformSecureFiles` | `{}` | Mapping of Terraform string variable names to Azure DevOps Library Secure File names (plan only) |
 
+#### Terraform CLI installation
+
+Prefer an exact `terraformCliVersion`, such as `'1.17.2'`, for reproducible runs.
+Exact versions do not query `api.releases.hashicorp.com`: the installer reuses a
+PATH or agent tool-cache binary only after `terraform version -json` reports the
+requested version. Otherwise it downloads the platform archive directly from
+`releases.hashicorp.com`, verifies its official SHA256 checksum before extraction,
+and verifies the installed version. Missing, invalid, or mismatched cached
+binaries are not accepted as a successful install.
+
+The default `latest` still queries the release-metadata API to resolve a stable
+version. Required HTTP requests use a 60-second timeout per attempt, with at most
+three attempts and two-second retry delays; exhaustion fails explicitly without
+falling back to another version or download host. Fresh downloads still require
+access to `releases.hashicorp.com`. This does not change Terraform provider
+registry access during `init`.
+
+Consumers must reference a published/mirrored shared-template revision containing
+this installer change. Pinning the CLI alone does not remove metadata API access
+when using an older installer.
+
 #### Terraform Secure Files
 
 Configure the same optional mapping in CD or CI `projectSpecs` (or directly on
